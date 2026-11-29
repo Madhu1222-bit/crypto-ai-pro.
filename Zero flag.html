@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08111f">
+<title>ZERO FLAG AI PRO V1.0</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--panel2:#14243a;--line:#263850;--txt:#edf4ff;--muted:#91a4bd;--green:#20d18b;--red:#ff5d68;--blue:#64a8ff;--gold:#f4c66a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(150deg,#08111f,#0b1728 55%,#07101c);color:var(--txt);font:14px/1.45 Arial,sans-serif}
+header{padding:20px max(16px,calc((100% - 1200px)/2));border-bottom:1px solid var(--line);background:#0b1728ed;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand h1{margin:0;font-size:22px;letter-spacing:1.2px}.brand small{color:var(--muted)}.pill{border:1px solid #236a53;color:var(--green);border-radius:30px;padding:6px 10px;font-size:11px;font-weight:bold}
+main{max-width:1200px;margin:auto;padding:18px 14px 50px}.notice{background:#17263a;border:1px solid #344b67;border-radius:12px;padding:12px;color:#c8d7e9;margin-bottom:16px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card{background:linear-gradient(145deg,var(--panel),#0e1a2b);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}.metric label{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px}.metric strong{display:block;font-size:27px;margin-top:6px}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}.muted{color:var(--muted)}
+h2{font-size:16px;margin:0 0 12px}.section{margin-top:16px}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0}.btn{border:0;border-radius:10px;padding:11px 15px;background:#2467bd;color:white;font-weight:bold;cursor:pointer}.btn.secondary{background:#23364e;color:#dce9f8;border:1px solid #3b506a}.btn:disabled{opacity:.55;cursor:wait}.status{font-size:12px;color:var(--muted)}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:10px;color:var(--muted);text-transform:uppercase}td{font-size:12px}.tag{padding:4px 8px;border-radius:20px;font-size:10px;font-weight:bold}.tag.buy{background:#123e32;color:var(--green)}.tag.sell{background:#48232c;color:var(--red)}.tag.wait{background:#29384b;color:#c6d5e7}
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}.field{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:11px}.field input{width:100%;background:#091525;border:1px solid #344b67;color:white;padding:10px;border-radius:8px;font-size:14px}.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.empty{text-align:center;color:var(--muted);padding:24px}.foot{color:var(--muted);font-size:11px;margin-top:20px}.positive{color:var(--green)}.negative{color:var(--red)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.settings{grid-template-columns:1fr 1fr}.brand h1{font-size:18px}.metric strong{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div><h1>ZERO FLAG <span style="color:var(--green)">AI PRO</span></h1><small>Multi-coin futures signal scanner · V1.0</small></div><span class="pill">PAPER TRADING ONLY</span></div></header>
+<main>
+<div class="notice"><b>Strategy transparency:</b> This version approximates a trend-cloud strategy using EMA 9/21 and ATR-based direction. It is not the private Zero Flag Algo Alpha formula. Binance public market data only; no API key and no real orders. Signals are experimental, not financial advice.</div>
+<div class="grid">
+ <div class="card metric"><label>BUY signals available</label><strong class="green" id="buyCount">—</strong></div>
+ <div class="card metric"><label>SELL signals available</label><strong class="red" id="sellCount">—</strong></div>
+ <div class="card metric"><label>Open paper trades</label><strong id="openCount">0</strong></div>
+ <div class="card metric"><label>Scanned markets</label><strong id="marketCount">0</strong></div>
+ <div class="card metric"><label>Total wins</label><strong class="green" id="wins">0</strong></div>
+ <div class="card metric"><label>Total losses</label><strong class="red" id="losses">0</strong></div>
+ <div class="card metric"><label>Win rate</label><strong id="winRate">0%</strong></div>
+ <div class="card metric"><label>Net paper P/L</label><strong id="netPnl">0.00 USDT</strong></div>
+</div>
+<div class="toolbar"><button class="btn" id="scanBtn" onclick="scanMarkets()">SCAN NOW</button><button class="btn secondary" onclick="toggleAuto()" id="autoBtn">AUTO SCAN: OFF</button><span class="status" id="status">Ready. Press Scan Now.</span></div>
+<div class="section card"><h2>Available BUY / SELL signals</h2><div class="tablewrap"><table><thead><tr><th>Pair</th><th>Signal</th><th>Last price</th><th>15m trend</th><th>1h trend</th><th>Entry idea</th><th>Action</th></tr></thead><tbody id="signals"><tr><td colspan="7" class="empty">No scan results yet.</td></tr></tbody></table></div></div>
+<div class="section two">
+ <div class="card"><h2>Open paper trades</h2><div class="tablewrap"><table><thead><tr><th>Pair</th><th>Side</th><th>Entry</th><th>SL</th><th>TP1</th><th>Live P/L</th></tr></thead><tbody id="openTrades"><tr><td colspan="6" class="empty">No open trades.</td></tr></tbody></table></div></div>
+ <div class="card"><h2>Risk & account settings</h2><div class="settings">
+  <label class="field">Paper balance (USDT)<input id="balance" type="number" min="1" value="100" step="1"></label>
+  <label class="field">Risk per trade (%)<input id="risk" type="number" min=".1" max="5" value="1" step=".1" readonly></label>
+  <label class="field">Max open trades<input id="maxOpen" type="number" min="1" max="10" value="3"></label>
+ </div><p class="muted" style="font-size:11px">Risk is fixed at 1% of paper balance per trade. Position size is estimated from entry-to-stop distance. Leverage and liquidation are not simulated.</p><button class="btn secondary" onclick="saveSettings()">SAVE SETTINGS</button></div>
+</div>
+<div class="section card"><h2>Closed trade history</h2><div class="tablewrap"><table><thead><tr><th>Closed</th><th>Pair</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Reason</th></tr></thead><tbody id="history"><tr><td colspan="7" class="empty">No closed trades yet.</td></tr></tbody></table></div><div class="toolbar"><button class="btn secondary" onclick="exportCSV()">EXPORT CSV</button><button class="btn secondary" onclick="resetHistory()">RESET PAPER HISTORY</button></div></div>
+<div class="foot">TP levels are shown at 1R, 2R, 3R and 4R. With your selected “full” management, the entire simulated position closes at TP1 (the first target) or SL, whichever is reached first. A candle touching both levels is conservatively counted as SL. Historical performance is not predictive.</div>
+</main>
+<script>
+const API='https://fapi.binance.com';
+const $=id=>document.getElementById(id);
+let signals=[],prices={},autoTimer=null,scanning=false;
+let state={open:[],history:[],balance:100};
+try{const saved=JSON.parse(localStorage.getItem('zfap_v1')||'{}');state={...state,...saved};}catch(e){}
+function persist(){localStorage.setItem('zfap_v1',JSON.stringify(state));}
+function fmt(n){if(!Number.isFinite(+n))return '—';return (+n).toLocaleString('en-US',{maximumFractionDigits:8});}
+function setStatus(s){$('status').textContent=s;}
+async function getJSON(path){const r=await fetch(API+path);if(!r.ok)throw new Error('Binance HTTP '+r.status);return r.json();}
+function ema(values,period){let k=2/(period+1),out=[];let e=values.slice(0,period).reduce((a,b)=>a+b,0)/period;for(let i=0;i<values.length;i++){if(i===period-1)e=values.slice(0,period).reduce((a,b)=>a+b,0)/period;else if(i>=period)e=values[i]*k+e*(1-k);out.push(i>=period-1?e:null);}return out;}
+function atr(klines,period=14){let trs=[];for(let i=1;i<klines.length;i++){let h=+klines[i][2],l=+klines[i][3],pc=+klines[i-1][4];trs.push(Math.max(h-l,Math.abs(h-pc),Math.abs(l-pc)));}return trs.slice(-period).reduce((a,b)=>a+b,0)/Math.min(period,trs.length);}
+function analyse(k){const c=k.map(x=>+x[4]),e9=ema(c,9),e21=ema(c,21),i=c.length-2; // use last closed candle
+ if(i<25||!e9[i]||!e21[i])return null;
+ const a=atr(k.slice(0,-1)),up=e9[i]>e21[i],prev=e9[i-1]>e21[i-1];
+ const crossUp=up&&!prev,crossDn=!up&&prev;
+ const cloud=up?'Bullish':'Bearish';
+ const recentUp=(crossUp|| (up&&e9[i-1]<=e21[i-1]*1.001));
+ const recentDn=(crossDn|| (!up&&e9[i-1]>=e21[i-1]*.999));
+ return {close:c[i],ema9:e9[i],ema21:e21[i],atr:a,trend:cloud,buy:recentUp&&c[i]>e9[i],sell:recentDn&&c[i]<e9[i]};
+}
+async function scanMarkets(){
+ if(scanning)return;scanning=true;$('scanBtn').disabled=true;setStatus('Loading Binance futures markets…');
+ try{
+  const [tickers,info]=await Promise.all([getJSON('/fapi/v1/ticker/24hr'),getJSON('/fapi/v1/exchangeInfo')]);
+  const allowed=new Set(info.symbols.filter(s=>s.contractType==='PERPETUAL'&&s.quoteAsset==='USDT'&&s.status==='TRADING').map(s=>s.symbol));
+  const picks=tickers.filter(t=>allowed.has(t.symbol)&&+t.quoteVolume>1000000).sort((a,b)=>+b.quoteVolume- +a.quoteVolume).slice(0,45);
+  $('marketCount').textContent=picks.length;let out=[];
+  for(let j=0;j<picks.length;j+=5){
+   const batch=picks.slice(j,j+5);
+   const results=await Promise.all(batch.map(async t=>{
+    try{const [m15,h1]=await Promise.all([getJSON('/fapi/v1/klines?symbol='+t.symbol+'&interval=15m&limit=80'),getJSON('/fapi/v1/klines?symbol='+t.symbol+'&interval=1h&limit=80')]);
+     const a=analyse(m15),b=analyse(h1);if(!a||!b)return null;
+     prices[t.symbol]=+t.lastPrice;
+     let side=null;if(a.buy&&b.trend==='Bullish')side='BUY';else if(a.sell&&b.trend==='Bearish')side='SELL';
+     if(side){const entry=+t.lastPrice,dist=Math.max(a.atr*1.5,entry*.002);const sl=side==='BUY'?entry-dist:entry+dist;const r=Math.abs(entry-sl);out.push({symbol:t.symbol,side,price:entry,trend15:a.trend,trend1h:b.trend,entry,sl,tp:[1,2,3,4].map(x=>side==='BUY'?entry+r*x:entry-r*x),atr:a.atr,updated:Date.now()});}
+     return null;
+    }catch(e){return null;}
+   }));
+   setStatus('Scanning markets '+Math.min(j+5,picks.length)+' / '+picks.length+'…');
+   await new Promise(r=>setTimeout(r,250));
+  }
+  signals=out;renderSignals();updateOpenPrices();setStatus('Scan complete · '+picks.length+' markets checked · '+signals.length+' signals · '+new Date().toLocaleTimeString());
+ }catch(e){setStatus('Scan failed: '+e.message+'. Wait before retrying; public API rate limits may apply.');}
+ finally{$('scanBtn').disabled=false;scanning=false;}
+}
+function renderSignals(){
+ $('buyCount').textContent=signals.filter(s=>s.side==='BUY').length;$('sellCount').textContent=signals.filter(s=>s.side==='SELL').length;
+ $('signals').innerHTML=signals.length?signals.map((s,i)=>`<tr><td><b>${s.symbol}</b></td><td><span class="tag ${s.side.toLowerCase()}">${s.side}</span></td><td>${fmt(s.price)}</td><td>${s.trend15}</td><td>${s.trend1h}</td><td>${fmt(s.entry)}</td><td><button class="btn" style="padding:7px 10px;font-size:11px" onclick="openTrade(${i})">PAPER ENTER</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No qualifying signals right now. This is normal; wait for the next scan.</td></tr>';
+}
+function openTrade(i){
+ const s=signals[i];if(!s)return;const max=+$('maxOpen').value||3;if(state.open.length>=max){alert('Maximum open paper trades reached.');return;}if(state.open.some(t=>t.symbol===s.symbol)){alert('A paper trade for this pair is already open.');return;}
+ const balance=+$('balance').value||100,riskPct=.01,riskMoney=balance*riskPct,dist=Math.abs(s.entry-s.sl),qty=dist>0?riskMoney/dist:0;
+ const trade={id:Date.now()+'_'+s.symbol,symbol:s.symbol,side:s.side,entry:s.entry,sl:s.sl,tp:s.tp,qty,riskMoney,opened:new Date().toISOString(),last:s.price};
+ state.open.push(trade);persist();renderAll();alert('Paper trade opened. No real Binance order was placed.');
+}
+function updateOpenPrices(){
+ for(const t of state.open){const p=prices[t.symbol];if(!p)continue;t.last=p;
+  const hitSL=t.side==='BUY'?p<=t.sl:p>=t.sl,hitTP=t.side==='BUY'?p>=t.tp[0]:p<=t.tp[0];
+  if(hitSL||hitTP)closeTrade(t,hitSL?'STOP LOSS':'TP1',p);
+ }
+ persist();renderAll();
+}
+function closeTrade(t,reason,exit){
+ const gross=(t.side==='BUY'?exit-t.entry:t.entry-exit)*t.qty;
+ const fee=(t.entry*t.qty+exit*t.qty)*0.0005; // illustrative taker fee estimate
+ const pnl=gross-fee;
+ state.history.unshift({...t,exit,reason,pnl,closed:new Date().toISOString()});
+ state.open=state.open.filter(x=>x.id!==t.id);
+}
+function renderOpen(){
+ $('openCount').textContent=state.open.length;
+ $('openTrades').innerHTML=state.open.length?state.open.map(t=>{const p=prices[t.symbol]||t.last||t.entry;const pnl=(t.side==='BUY'?p-t.entry:t.entry-p)*t.qty;return `<tr><td>${t.symbol}</td><td><span class="tag ${t.side.toLowerCase()}">${t.side}</span></td><td>${fmt(t.entry)}</td><td>${fmt(t.sl)}</td><td>${fmt(t.tp[0])}</td><td class="${pnl>=0?'positive':'negative'}">${fmt(pnl)} USDT</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">No open trades.</td></tr>';
+}
+function renderHistory(){
+ const wins=state.history.filter(t=>t.pnl>0).length,loss=state.history.filter(t=>t.pnl<=0).length,net=state.history.reduce((a,t)=>a+t.pnl,0),n=state.history.length;
+ $('wins').textContent=wins;$('losses').textContent=loss;$('winRate').textContent=(n?100*wins/n:0).toFixed(1)+'%';$('netPnl').textContent=net.toFixed(2)+' USDT';$('netPnl').className=net>=0?'green':'red';
+ $('history').innerHTML=n?state.history.slice(0,100).map(t=>`<tr><td>${new Date(t.closed).toLocaleString()}</td><td>${t.symbol}</td><td>${t.side}</td><td>${fmt(t.entry)}</td><td>${fmt(t.exit)}</td><td class="${t.pnl>0?'positive':'negative'}">${t.pnl.toFixed(3)} USDT</td><td>${t.reason}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">No closed trades yet.</td></tr>';
+}
+function renderAll(){renderOpen();renderHistory();}
+function saveSettings(){state.balance=+$('balance').value||100;persist();alert('Paper balance saved. Risk remains fixed at 1%.');}
+function toggleAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null;$('autoBtn').textContent='AUTO SCAN: OFF';setStatus('Automatic scanning stopped.');}else{scanMarkets();autoTimer=setInterval(scanMarkets,15*60*1000);$('autoBtn').textContent='AUTO SCAN: ON';}}
+function exportCSV(){const rows=[['Closed','Pair','Side','Entry','Exit','P/L USDT','Reason'],...state.history.map(t=>[t.closed,t.symbol,t.side,t.entry,t.exit,t.pnl,t.reason])];const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='zero-flag-paper-history.csv';a.click();URL.revokeObjectURL(a.href);}
+function resetHistory(){if(!confirm('Delete all saved paper trades and results from this browser?'))return;state.open=[];state.history=[];persist();renderAll();}
+$('balance').value=state.balance||100;renderAll();scanMarkets();
+</script>
+</body>
+</html>
